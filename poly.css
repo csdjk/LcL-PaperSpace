@@ -1,0 +1,257 @@
+/* Poly の画面の部品（2026-11-26 依頼者の決定：「すっきり大人寄り・超ミニマリスト」。中の物は写実＋ポストプロセス）
+   - 使う色は3つだけ：Ivory（地）・Warm Charcoal（文字と線）・濃いピンク（押すボタンと危ない物だけ）。6色パレットの中の3色。
+   - 線は1px、角は丸めない、影・厚み・ふちの太い札は使わない（Paguon の「おもちゃのキー」と分けるため）。
+   - 文字は Noto Sans JP（細め〜普通）。題・失敗の名前・称号だけ、ゲームごとのテーマの書体（--po-display）。
+   - 薄い文字（透明度）に頼らない。小さな文字も Warm Charcoal のまま、大きさと字間で強弱をつける。
+   - ゲームの一番外の要素に class="po" を付ける。暗い場面では class="po po-dark"。 */
+.po {
+  --po-bg: #F8F3EA;          /* Ivory */
+  --po-ink: #47404A;         /* Warm Charcoal */
+  --po-rule: #BAB4B2;        /* Ivory と Charcoal を 65:35 で混ぜた線の色（文字には使わない） */
+  --po-accent: #CE9697;      /* Soft Pink を Charcoal 側へ寄せた濃いピンク：押すボタン・危ない物だけ */
+  --po-halo: rgba(248, 243, 234, 0.92); /* 3D の上の文字のふち（読みやすさのため。文字そのものは薄くしない） */
+  --po-font: 'Noto Sans JP', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Hiragino Kaku Gothic ProN', system-ui, sans-serif;
+  --po-display: 'Shippori Mincho', 'Noto Serif JP', 'Noto Serif SC', 'Hiragino Mincho ProN', serif; /* ゲームのテーマで上書きする */
+  --po-sb: max(env(safe-area-inset-bottom, 0px), var(--vb, 0px));
+  --po-ease: cubic-bezier(.2, .7, .2, 1);
+  font-family: var(--po-font);
+  color: var(--po-ink);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'palt';
+}
+.po-dark {
+  --po-bg: #2B262D;
+  --po-ink: #F8F3EA;
+  --po-rule: #7B7479;
+  --po-halo: rgba(43, 38, 45, 0.9);
+}
+.po *, .po *::before, .po *::after { box-sizing: border-box; }
+.po .hidden { display: none !important; }
+
+/* ---- 文字 ---- */
+.po-title {
+  margin: 0;
+  font-family: var(--po-display);
+  font-weight: 700;
+  font-size: clamp(26px, 7.4vw, 40px);
+  line-height: 1.28;
+  letter-spacing: .02em;
+  color: var(--po-ink);
+}
+.po-lede {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.7;
+  letter-spacing: .04em;
+}
+.po-label {             /* 小さな見出し：字間を広く、太さは普通 */
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .22em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.po-halo { text-shadow: 0 0 3px var(--po-halo), 0 0 1px var(--po-halo), 0 0 8px var(--po-halo); }
+.po-num { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
+
+/* ---- ブランド（右下などに小さく）：細い線＋Poly ---- */
+.po-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .24em;
+  white-space: nowrap;
+}
+.po-brand::before { content: ''; width: 22px; height: 1px; background: var(--po-ink); }
+
+/* ---- ボタン：四角・1px の線・影なし。押すボタン（primary）だけ濃いピンクの面 ---- */
+.po-btn {
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 1px solid var(--po-ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--po-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: .14em;
+  cursor: pointer;
+  transition: background-color .15s, color .15s;
+}
+.po-btn.primary { background: var(--po-accent); }
+.po-btn:active { background: var(--po-ink); color: var(--po-bg); }
+.po-btn .po-arrow { font-weight: 400; letter-spacing: 0; }
+.po-icon-btn {
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--po-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.po-icon-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- 遊んでいる間の数字：小さな見出し＋細い大きな数字 ---- */
+.po-stat { display: inline-flex; flex-direction: column; gap: 6px; }
+.po-stat-value { font-size: 30px; font-weight: 300; line-height: 1; letter-spacing: .01em; }
+.po-stat-value small { font-size: 12px; font-weight: 400; margin-left: 3px; letter-spacing: .08em; }
+.po-meter { position: relative; height: 1px; background: var(--po-rule); overflow: visible; }
+.po-meter > i { position: absolute; left: 0; top: -1px; height: 3px; width: 100%; background: var(--po-ink); transform-origin: left center; }
+.po-meter.danger > i { background: var(--po-accent); }
+
+/* ---- 小さなヒント（文字だけ。札にしない） ---- */
+.po-hint {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: .12em;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity .3s;
+}
+.po-hint.show { opacity: 1; }
+
+/* ---- 始まり（poly-start.js）：実演の文字・指の丸・めざせ・3・2・1 ---- */
+.po-start { position: absolute; inset: 0; z-index: 40; touch-action: none; }
+.po-intro-card {
+  position: absolute;
+  left: 50%;
+  top: 72%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 40px);
+  text-align: center;
+  transition: opacity .25s var(--po-ease);
+}
+.po-intro-card b { font-weight: 500; font-size: 15px; letter-spacing: .14em; line-height: 1.5; }
+.po-intro-card::before { content: ''; width: 28px; height: 1px; background: var(--po-ink); }
+.po-intro-card.swap b { animation: po-fade .25s var(--po-ease) both; }
+.po-intro-card.out { opacity: 0; }
+.po-touch {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border: 1px solid var(--po-ink);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity .2s;
+  pointer-events: none;
+  will-change: transform;
+}
+.po-touch::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--po-ink);
+  transform: scale(.4);
+  transition: transform .12s;
+}
+.po-touch.on { opacity: 1; }
+.po-touch.press::after { transform: scale(1); }
+.po-goal {             /* 3D の上でも読めるように、薄い Ivory の帯を横いっぱいに敷く（札や枠にはしない） */
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 44%;
+  transform: translateY(-50%);
+  padding: 26px 24px 24px;
+  background: var(--po-halo);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+}
+.po-goal.show { animation: po-rise .45s var(--po-ease) both; }
+.po-goal.out { animation: po-fade-out .2s ease both; }
+.po-goal-label { display: flex; align-items: center; gap: 12px; }
+.po-goal-label::before, .po-goal-label::after { content: ''; width: 24px; height: 1px; background: var(--po-ink); }
+.po-goal-text { font-family: var(--po-display); font-weight: 700; font-size: clamp(24px, 7vw, 34px); line-height: 1.35; letter-spacing: .04em; }
+.po-goal-word { display: inline-block; }
+.po-goal-sub { font-size: 12px; letter-spacing: .1em; }
+.po-count {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(96px, 30vw, 150px);
+  font-weight: 300;
+  line-height: 1;
+  text-shadow: 0 0 2px var(--po-halo), 0 0 10px var(--po-halo), 0 0 22px var(--po-halo);
+  opacity: 0;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.po-count.show { animation: po-count .38s var(--po-ease) both; }
+.po-count.go { font-size: 16px; font-weight: 500; letter-spacing: .5em; padding-left: .5em; }
+.po-count.go.show { animation: po-go .4s var(--po-ease) both; }
+
+/* ---- 結果：地を Ivory で覆い、写真＋名前＋称号＋2つのボタン ---- */
+.po-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(20px, env(safe-area-inset-top, 20px)) 20px calc(20px + max(64px, var(--po-sb)));
+  background: var(--po-bg);
+  overflow-y: auto;
+  touch-action: pan-y;
+  animation: po-fade .35s ease both;
+}
+.po-sheet-inner { width: 100%; max-width: 400px; margin: auto 0; display: flex; flex-direction: column; gap: 18px; }
+.po-photo { width: 100%; border: 1px solid var(--po-ink); background: var(--po-bg); overflow: hidden; }
+.po-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.po-result-name { margin: 0; font-family: var(--po-display); font-weight: 700; font-size: clamp(26px, 8vw, 34px); line-height: 1.25; letter-spacing: .02em; text-align: center; }
+.po-result-sub { margin: 8px 0 0; font-size: 13px; letter-spacing: .1em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.po-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.po-actions.single { grid-template-columns: 1fr; }
+.po-actions .po-btn { width: 100%; padding: 0 10px; }
+.po-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 18px; font-size: 11px; letter-spacing: .06em; }
+
+/* つぎのゲーム札（paguon-next.js の札を Poly の見た目に。札の中身と動きはそのまま） */
+.po .pg-next { margin: 0; padding: 12px 0 0; gap: 12px; border-radius: 0; background: transparent; box-shadow: none; color: var(--po-ink); border-top: 1px solid var(--po-ink); animation: none; }
+.po .pg-next:active { transform: none; box-shadow: none; }
+.po .pg-next img, .po .pg-next.big img { width: 52px; height: 52px; border-radius: 0; }
+.po .pg-next .pg-next-label { font-size: 10px; font-weight: 500; letter-spacing: .22em; color: var(--po-ink); }
+.po .pg-next .pg-next-title { font-size: 14px; font-weight: 500; }
+.po .pg-next .pg-next-go { padding: 0; border-radius: 0; background: transparent; color: var(--po-ink); font-size: 13px; font-weight: 500; letter-spacing: .14em; }
+.po .pg-next.big { background: transparent; box-shadow: none; }
+
+@keyframes po-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes po-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes po-rise { from { opacity: 0; transform: translateY(calc(-50% + 8px)); } to { opacity: 1; transform: translateY(-50%); } }
+@keyframes po-count { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.06); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes po-go { 0% { opacity: 0; letter-spacing: .2em; } 100% { opacity: 1; letter-spacing: .5em; } }
+@media (prefers-reduced-motion: reduce) {
+  .po-goal.show, .po-count.show, .po-count.go.show, .po-sheet { animation-duration: .01s; }
+}

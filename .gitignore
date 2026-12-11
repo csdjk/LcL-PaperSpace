@@ -1,0 +1,29 @@
+# 依赖与构建产物
+node_modules/
+protect/.tmp/
+protect/dist/
+protect/dist_*/
+pw/
+
+# 本地镜像里由 npm 复制出来的 three 副本（npm run setup 生成）
+mirror/vendor/jsm/
+mirror/vendor/node_modules/
+mirror/vendor/package-lock.json
+
+# 构建中间文件
+mirror/__entry.js
+
+# 性能剖析 / 测试产物
+cpu_*.json
+*.log
+prof.out
+bench*.out
+protect/shot_*.png
+perf_*.png
+bake_*.png
+
+# 系统
+.DS_Store
+Thumbs.db
+
+mirror/vendor/package.json

@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>祈り紙</title>
+<meta name="description" content="紙の角を反対の角にぴたりと合わせて折り続ける。折るほど紙の束が塔になって宇宙へ。ピッタリで折り鶴がうまれる。">
+<script defer src="play-analytics.js" data-game-revision="53b82a24969bc81c"></script>
+<script defer src="paguon-ads.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 書体は描画を止めない（届くまでは端末の書体で出し、届いたら差し替わる） -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Noto+Sans+JP:wght@300;400;500;700&family=Noto+Sans+SC:wght@300;400;500;700&family=ZCOOL+KuaiLe&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Noto+Sans+JP:wght@300;400;500;700&family=Noto+Sans+SC:wght@300;400;500;700&family=ZCOOL+KuaiLe&display=swap"></noscript>
+<link rel="stylesheet" href="poly.css">
+<script type="importmap">{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/jsm/"
+  }
+}</script>
+<style>
+  html { font-synthesis: none; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: #F8F3EA;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: none;
+  }
+  #app {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    /* 大きな文字（失敗の名前・節目・称号）だけ もちっとポップ。小さな数字と文字は Noto Sans JP */
+    --po-display: 'Mochiy Pop One', 'Noto Sans JP', sans-serif;
+  }
+  /* 中国語：Mochiy Pop One に漢字が無いので、丸い中国語書体に差し替える */
+  html[lang="zh"] #app {
+    --po-display: 'ZCOOL KuaiLe', 'YouYuan', 'Yuanti SC', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+  #stage { position: absolute; inset: 0; }
+  .fx-c, .fx-j { display: inline-block; }
+
+  /* ---- 遊んでいる間の数字（上の端だけ。紙の上には重ねない） ---- */
+  #hud {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+    padding: max(14px, env(safe-area-inset-top, 14px)) 14px 0 16px;
+  }
+  .hud-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .hud-left { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .hud-right { display: flex; align-items: flex-start; gap: 4px; flex-shrink: 0; }
+  .hud-right .po-stat { align-items: flex-end; }
+  .hud-left { max-width: calc(50vw - 64px); }
+  #hud-alt { font-size: 24px; white-space: nowrap; }
+  #hud-landmark {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: .06em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  #hud-keep { font-size: 20px; }
+  .hud-crane { font-size: 12px; font-weight: 500; letter-spacing: .06em; white-space: nowrap; margin-top: 4px; display: inline-block; transform-origin: 100% 50%; }
+  .hud-crane.pop { animation: count-pop .34s cubic-bezier(.2, .9, .3, 1.3); }
+  @media (prefers-reduced-motion: reduce) { .hud-crane.pop { animation: none; } }
+  /* 町や雲のにぎやかな景色の上でも読めるように、ふちを広く重ねる（文字そのものは薄くしない） */
+  .hud-left .po-halo, .hud-right .po-halo { text-shadow: 0 0 2px var(--po-halo), 0 0 4px var(--po-halo), 0 0 9px var(--po-halo), 0 0 16px var(--po-halo); }
+  #hud-alt, #hud-keep { font-weight: 500; }
+  #hud-keep-wrap.danger #hud-keep, #hud-keep-wrap.danger #hud-limit { color: var(--po-accent); }
+  /* 負けの線：のこりの下に小さく（左の名所と同じ大きさ） */
+  #hud-limit { font-size: 12px; font-weight: 500; letter-spacing: .06em; white-space: nowrap; margin-top: 4px; }
+  /* 折った回数：上の真ん中に大きく。増えるたびにポンとはねる */
+  #hud-count {
+    position: absolute;
+    left: 50%;
+    top: calc(max(14px, env(safe-area-inset-top, 14px)) - 4px);
+    transform: translateX(-50%);
+    font-family: var(--po-display);
+    color: var(--po-ink);
+    white-space: nowrap;
+    line-height: 1;
+  }
+  #hud-count-in { display: inline-block; transform-origin: 50% 80%; }
+  #hud-folds { font-size: 50px; }
+  #hud-count.wide #hud-folds { font-size: 38px; }
+  #hud-fold-unit { font-size: 17px; margin-left: 3px; }
+  /* 2周目から：回数の下に小さく */
+  #hud-lap { display: block; text-align: center; font-size: 12px; letter-spacing: .06em; margin-top: 3px; }
+  #hud-count-in.pop { animation: count-pop .34s cubic-bezier(.2, .9, .3, 1.3); }
+  @keyframes count-pop { 0% { transform: translateY(5px) scale(.86); } 45% { transform: translateY(-5px) scale(1.18); } 100% { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #hud-count-in.pop { animation: none; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #settings-btn { pointer-events: auto; margin: -6px -8px 0 0; }
+
+  /* ---- 合図（触る前と、しばらく触らないとき） ---- */
+  #hint {
+    position: absolute;
+    left: 50%;
+    top: calc(max(14px, env(safe-area-inset-top, 14px)) + 100px);
+    transform: translateX(-50%);
+    z-index: 8;
+    pointer-events: none;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: .12em;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity .3s;
+  }
+  #hint.show { opacity: 1; }
+  #hint { text-align: center; }
+  #hint .hint-rule { display: block; margin-top: 6px; font-size: 12px; letter-spacing: .06em; }
+  #finger {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 8;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .2s;
+  }
+  #finger.show { opacity: 1; }
+  #finger .ring {
+    position: absolute;
+    left: -15px;
+    top: -15px;
+    width: 30px;
+    height: 30px;
+    border: 1px solid #47404A;
+    border-radius: 50%;
+    background: rgba(248, 243, 234, .35);
+    transform: scale(.7);
+    transition: transform .18s;
+  }
+  #finger.press .ring { transform: scale(1); }
+  #finger svg { position: absolute; left: -9px; top: -3px; width: 46px; height: 58px; overflow: visible; }
+
+  /* ---- 失敗の名前・ぴたり・節目（紙の上の余白に大きく・ぴょこぴょこ） ---- */
+  #event-banner {
+    position: absolute;
+    left: 50%;
+    top: calc(max(14px, env(safe-area-inset-top, 14px)) + 88px);
+    transform: translateX(-50%);
+    z-index: 9;
+    pointer-events: none;
+    text-align: center;
+    width: min(360px, calc(100vw - 20px));
+  }
+  #event-title {
+    margin: 0;
+    font-family: var(--po-display);
+    font-weight: 400;
+    font-size: clamp(24px, 7.6vw, 38px);
+    line-height: 1.25;
+    letter-spacing: .02em;
+    color: var(--po-ink);
+  }
+  #event-sub {
+    margin: 6px 0 0;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: .1em;
+    color: var(--po-ink);
+  }
+  #event-sub:empty { display: none; }
+
+  /* ---- ワイプ（上のすみの小窓。絵は canvas に直接描き、ここは枠と解説だけ） ---- */
+  #wipe {
+    position: absolute;
+    left: 12px;
+    top: calc(max(14px, env(safe-area-inset-top, 14px)) + 84px);
+    width: min(34vw, 150px);   /* 2026-12-09：小さく（220px → 150px） */
+    z-index: 7;
+    pointer-events: none;
+    transform-origin: 0 0;
+  }
+  #wipe-frame { width: 100%; aspect-ratio: 3 / 2; outline: 1px solid color-mix(in srgb, var(--po-bg) 55%, transparent); }
+  #wipe-cap {
+    margin: 0;
+    display: inline-block;
+    max-width: calc(100vw - 24px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 2px 6px 3px;
+    background: color-mix(in srgb, var(--po-bg) 60%, transparent);   /* 半透明 */
+    color: color-mix(in srgb, var(--po-ink) 85%, transparent);
+    font: 500 11px/1.35 var(--po-font);
+    letter-spacing: .04em;
+  }
+  /* 背の低い画面：紙の角にかからないように、小窓を少し小さくして、解説は小窓の中の下に重ねる */
+  @media (max-height: 700px) {
+    #wipe { width: min(30vw, 130px); }
+    #wipe-cap { position: absolute; left: 0; bottom: 0; }
+  }
+
+  /* ---- 設定 ---- */
+  #settings-modal {
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    background: var(--po-bg);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: max(24px, env(safe-area-inset-top, 24px)) 20px 24px;
+    overflow-y: auto;
+  }
+  .settings-inner { width: min(360px, 100%); display: flex; flex-direction: column; gap: 18px; }
+  .settings-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--po-ink); }
+  .settings-head h2 { margin: 0; font-size: 16px; font-weight: 500; letter-spacing: .14em; }
+  .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .lang-group { display: flex; gap: 6px; }
+  .small-btn { min-height: 36px; padding: 0 12px; font-size: 12px; letter-spacing: .06em; }
+  .small-btn.active { background: var(--po-ink); color: var(--po-bg); }
+  .how-box { border-top: 1px solid var(--po-rule); padding-top: 14px; }
+  .how-box p { margin: 8px 0 0; font-size: 13px; line-height: 1.8; }
+  #mid-restart-btn { width: 100%; min-height: 44px; font-size: 13px; }
+
+  /* ---- 結果（結果・もう一回・広告が1画面に入るように：幅360×高さ800で広告の下の端が588pxまで） ---- */
+  #result-layer { align-items: flex-start; padding-top: max(16px, env(safe-area-inset-top, 16px)); }
+  #result-layer .po-sheet-inner { gap: 12px; margin: 0; }
+  .result-head { text-align: center; }
+  .result-meta { font-size: 12px; font-weight: 500; letter-spacing: .1em; }
+  .result-num { margin: 6px 0 0; font-size: 46px; font-weight: 300; line-height: 1.05; letter-spacing: .01em; }
+  .result-num small { font-size: 16px; font-weight: 400; margin-left: 4px; letter-spacing: .06em; }
+  .result-land { margin: 4px 0 0; font-size: 13px; font-weight: 500; letter-spacing: .1em; }
+  #result-name { font-size: clamp(22px, 6.6vw, 30px); font-weight: 400; margin: 4px 0 0; }
+  #next-slot:empty { display: none; }
+  #next-slot { width: 100%; }
+  .result-card-wrap { width: 100%; aspect-ratio: 1 / 1; border: 1px solid var(--po-ink); overflow: hidden; }
+  .result-card-wrap img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  /* 確かめ用の飛ばし見パネル（?debug のときだけ作られる） */
+  #dbg { position: fixed; left: 6px; top: 34%; z-index: 50; display: flex; flex-direction: column; gap: 5px; font: 12px/1.2 system-ui, sans-serif; }
+  #dbg button, #dbg input { font: inherit; border: 0; border-radius: 8px; padding: 8px 9px; background: rgba(43, 38, 45, 0.78); color: #F8F3EA; text-align: left; min-height: 34px; }
+  #dbg .dbg-body { display: flex; flex-direction: column; gap: 5px; width: 96px; }
+  #dbg .dbg-row { display: flex; gap: 4px; }
+  #dbg .dbg-row input { width: 52px; background: rgba(248, 243, 234, 0.92); color: #2B262D; }
+  #dbg .dbg-tog { width: 44px; text-align: center; background: rgba(206, 150, 151, 0.9); color: #2B262D; }
+  #dbg.closed .dbg-body { display: none; }
+</style>
+</head>
+<body>
+<div id="app" class="po">
+  <div id="stage"></div>
+
+  <div id="hud">
+    <div class="hud-top">
+      <div class="hud-left">
+        <div class="po-stat po-halo">
+          <span id="lbl-alt" class="po-label">厚み</span>
+          <span id="hud-alt" class="po-stat-value po-num"><span id="hud-alt-val">0.1</span><small id="hud-alt-unit">mm</small></span>
+        </div>
+        <span id="hud-landmark" class="po-halo">コピー用紙1枚</span>
+      </div>
+      <div id="hud-count" class="po-halo" aria-live="polite">
+        <span id="lbl-folds" class="sr-only">折った回数</span>
+        <span id="hud-count-in"><span id="hud-folds" class="po-num">0</span><small id="hud-fold-unit">回</small></span>
+        <span id="hud-lap" class="hidden"></span>
+      </div>
+      <div class="hud-right">
+        <div id="hud-keep-wrap" class="po-stat po-halo">
+          <span id="lbl-keep" class="po-label">のこり</span>
+          <span id="hud-keep" class="po-stat-value po-num">100%</span>
+          <span id="hud-limit">80%で終わり</span>
+          <span id="hud-crane" class="hud-crane hidden"></span>
+        </div>
+        <button id="settings-btn" class="po-icon-btn po-halo" aria-label="設定" title="設定" type="button">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3.2"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="hint" class="po-halo">角を、反対の角に合わせる</div>
+  <div id="finger">
+    <span class="ring"></span>
+    <svg viewBox="0 0 46 58" aria-hidden="true">
+      <path d="M9 3c2.6 0 4.4 2 4.4 4.6v17.2l1.4-.5c1.9-.6 3.7.3 4.4 1.9l.3.8 1.2-.3c2-.4 3.8.6 4.4 2.4l.2.6 1-.2c2.3-.3 4.2 1.2 4.5 3.4l1.2 9.4c.6 4.8-.8 8.3-3.6 11.3l-1.4 1.6H12.6l-6.5-10.9C4.5 41.3 3.4 38.6 4.5 37c1.2-1.7 3.5-1.7 5.1-.3V7.6C4.6 5 6.4 3 9 3Z" fill="#F8F3EA" stroke="#47404A" stroke-width="1.3" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <div id="wipe" class="hidden" aria-hidden="true">
+    <div id="wipe-frame"></div>
+    <p id="wipe-cap" class="hidden"></p>
+  </div>
+
+  <div id="event-banner" class="hidden">
+    <h2 id="event-title" class="po-halo"></h2>
+    <p id="event-sub" class="po-halo po-num"></p>
+  </div>
+
+  <div id="settings-modal" class="hidden">
+    <div class="settings-inner">
+      <div class="settings-head">
+        <h2 id="lbl-settings">設定</h2>
+        <button id="settings-close" class="po-btn small-btn" type="button">とじる</button>
+      </div>
+      <div class="setting-row">
+        <span id="lbl-sound" class="po-label">音</span>
+        <button id="sound-toggle" class="po-btn small-btn" type="button">あり</button>
+      </div>
+      <div class="setting-row">
+        <span id="lbl-lang" class="po-label">言語</span>
+        <div class="lang-group">
+          <button class="po-btn small-btn" data-lang="ja" type="button">日本語</button>
+          <button class="po-btn small-btn" data-lang="en" type="button">EN</button>
+          <button class="po-btn small-btn" data-lang="ko" type="button">한국어</button>
+          <button class="po-btn small-btn" data-lang="zh" type="button">中文</button>
+        </div>
+      </div>
+      <div class="how-box">
+        <span id="lbl-how-title" class="po-label">あそびかた</span>
+        <p id="lbl-how-body">紙の角をつまんで、反対の角にぴたりと重ねて離すと折れます。ずれて重ならなかった所は切り落とされ、紙は小さくなります。のこりが80%を切ったら終わり。補助線もゲージもありません。折るたびに束の厚みは2倍。26回で富士山、30回で宇宙、42回で月、103回で宇宙の果てです。</p>
+      </div>
+      <button id="mid-restart-btn" class="po-btn" type="button">最初から折り直す</button>
+    </div>
+  </div>
+
+  <div id="result-layer" class="po-sheet hidden">
+    <div class="po-sheet-inner">
+      <div class="result-head">
+        <div id="result-meta" class="result-meta po-num"></div>
+        <p class="result-num po-num"><span id="result-num-val"></span><small id="result-num-unit"></small></p>
+        <p id="result-land" class="result-land"></p>
+        <h2 id="result-name" class="po-result-name"></h2>
+      </div>
+      <div id="result-actions" class="po-actions">
+        <button id="retry-btn" class="po-btn primary" type="button">もう一回</button>
+        <button id="share-btn" class="po-btn" type="button">共有する</button>
+      </div>
+      <div class="rAd" id="rAd" hidden></div>
+      <div id="next-slot"></div>
+      <div class="result-card-wrap">
+        <img id="result-img" alt="">
+      </div>
+      <div class="po-foot">
+        <span id="share-toast"></span>
+        <span class="po-brand">Poly</span>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

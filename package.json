@@ -1,0 +1,28 @@
+{
+  "name": "lcl-paper-space",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Paper Space (祈り紙) — 逆向镜像 + 中文支持 + 性能优化 + AES-256-GCM 保护构建",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "play": "node scripts/serve.mjs mirror 8891",
+    "serve:dist": "node scripts/serve.mjs protect/dist 8892",
+    "build": "node protect/build.mjs standard",
+    "build:crypt": "node protect/build.mjs crypt",
+    "build:hard": "node protect/build.mjs hard",
+    "verify": "node protect/verify_enc.mjs",
+    "deploy": "node scripts/deploy.mjs"
+  },
+  "dependencies": {
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "javascript-obfuscator": "5.12.0",
+    "playwright": "1.49.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
