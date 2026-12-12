@@ -75,11 +75,11 @@ secret = r1 ⊕ r2 ⊕ r3 ⊕ r4     r1~r3 在 loader.js，r4 在 <body data-k>
 | 用途 | 地址 |
 |---|---|
 | **在线试玩** | https://csdjk.github.io/LcL-PaperSpace-site/ |
-| 源码（私有） | https://github.com/csdjk/LcL-PaperSpace |
+| 源码（公开） | https://github.com/csdjk/LcL-PaperSpace |
 | Pages 仓库（公开，仅产物） | https://github.com/csdjk/LcL-PaperSpace-site |
 
-公开仓库只有 7 个文件：`index.html` / `loader.js` / `poly.css` / `payload.bin` / 两个统计脚本 / `.nojekyll`。
-**源码、19 个模块、逆向报告全部在私有仓库**。
+Pages 仓库只有 7 个文件：`index.html` / `loader.js` / `poly.css` / `payload.bin` / 两个统计脚本 / `.nojekyll`。
+源码与逆向报告在主仓库，与部署产物分离。
 
 ## 重新部署
 
@@ -93,7 +93,7 @@ GH_TOKEN=<token> node scripts/deploy.mjs
 
 脚本会：建私有仓库 `LcL-PaperSpace` 放源码 → 用 `<login>.github.io` 作为 `--site` 重新构建 → 产物推到 Pages。
 
-Free 账号的 Pages 不支持私有仓库，脚本会自动改用一个只放加密产物的公开仓库 `<repo>-site`（源码仍私有）。
+Free 账号的 Pages 不支持私有仓库，脚本会自动把产物推到只放加密产物的 `<repo>-site` 仓库，与源码分离。
 
 **改了域名必须重新构建**：`site` 参与密钥派生，旧 `payload.bin` 在新域名下会返回 E1001。
 
